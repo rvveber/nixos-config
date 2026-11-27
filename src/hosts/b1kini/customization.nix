@@ -75,6 +75,12 @@ in {
             scale = 2;
           }
         ];
+        # This host's displays stay SDR: no color-management protocol for
+        # clients to request HDR, and no switch to HDR for fullscreen apps.
+        config.render = {
+          cm_enabled = false;
+          cm_auto_hdr = 0;
+        };
         workspace_rule = [
           # See frontend/wayland-hyprland/rvveber/src/scripts/switch-workspace-group.sh for details.
           {
