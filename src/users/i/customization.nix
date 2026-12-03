@@ -114,6 +114,8 @@ in {
     };
 
     home.packages = with pkgs; [
+      obs-studio
+
       # study
       purerefFixed
 

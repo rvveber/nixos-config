@@ -12,7 +12,9 @@
     cachix
     devenv
     koji # cli tool for conventional commits
-    git-absorb # https://github.com/tummychow/git-absorb
+    git-absorb # quickly integrate small changes back into their commits (github.com/tummychow/git-absorb)
     nerd-fonts.symbols-only
+    bruno # rest client
+    httptoolkit # read traffic of applications
   ];
 }
