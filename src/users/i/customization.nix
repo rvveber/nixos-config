@@ -84,6 +84,7 @@ in {
     imports = [
       ../../module/user/select/customization/application/neovim/rvveber-nvim
       ../../module/user/add/application/development.nix
+      ../../module/user/add/application/antigravity.nix
       ../../module/user/add/application/claude-code.nix
       ../../module/user/add/application/opencode.nix
       ../../module/user/add/application/devops.nix
@@ -100,12 +101,7 @@ in {
 
     xdg.enable = true;
 
-    services.mcpPdf.documentDirectories = [
-      config.services.mcpPaperRetrieve.downloadDirectory
-      "${homeDirectory}/p"
-      "${homeDirectory}/Downloads"
-      "${homeDirectory}/Documents"
-    ];
+    services.mcpPaperRetrieve.annasKeyFile = osConfig.sops.secrets.user_i_annas_archive_api_key.path;
 
     # Temporary warning-silencer for HM default change; removable after home.stateVersion >= 25.05
     # if you also want to adopt the new default (null).

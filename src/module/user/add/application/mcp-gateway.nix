@@ -1,4 +1,9 @@
-# Exposes declarative stdio MCP servers through one authenticated local endpoint.
+# Aggregates declarative stdio MCP servers behind one stdio command.
+#
+# The gateway knows nothing about its consumers: harness modules launch
+# `services.mcpGateway.command` as an ordinary stdio server. Stdio needs no
+# network endpoint and no credentials, and every harness session gets its own
+# isolated backend processes.
 {
   config,
   lib,
@@ -6,11 +11,8 @@
   ...
 }: let
   cfg = config.services.mcpGateway;
-  json = pkgs.formats.json {};
-  stateRoot = "${config.xdg.stateHome}/mcp-gateway";
-  authTokenFile = "${stateRoot}/auth-token";
-  legacyAuthTokenFile = "${config.xdg.stateHome}/docker-mcp-gateway/auth-token";
   absolutePath = lib.types.addCheck lib.types.nonEmptyStr (lib.hasPrefix "/");
+
   # FastMCP 3 does not support the MCP 2 SDK yet; nixpkgs marks that pairing broken.
   pythonWithMcp1 = pkgs.python3.override {
     self = pythonWithMcp1;
@@ -20,55 +22,42 @@
     [pythonPackages.fastmcp-slim]
     ++ pythonPackages.fastmcp-slim.optional-dependencies.client
     ++ pythonPackages.fastmcp-slim.optional-dependencies.server);
-  serverConfiguration = json.generate "mcp-gateway.json" {
-    servers =
+
+  serverConfiguration = (pkgs.formats.json {}).generate "mcp-gateway.json" {
+    mcpServers =
       lib.mapAttrs
       (_: server:
         {
           inherit (server) command args;
           env = server.environment;
-          keep_alive = true;
         }
         // lib.optionalAttrs (server.workingDirectory != null) {
           cwd = server.workingDirectory;
         })
       cfg.servers;
-    toolAllowlists = lib.mapAttrs (_: server: server.tools) cfg.servers;
   };
-  initializeToken = pkgs.writeShellApplication {
-    name = "initialize-mcp-gateway-token";
-    runtimeInputs = [pkgs.coreutils pkgs.openssl];
-    text = ''
-      umask 077
-      token_file=${lib.escapeShellArg authTokenFile}
-      install -d -m 0700 "$(dirname "$token_file")"
-      if [ ! -s "$token_file" ]; then
-        legacy_token_file=${lib.escapeShellArg legacyAuthTokenFile}
-        if [ -s "$legacy_token_file" ]; then
-          install -m 0600 "$legacy_token_file" "$token_file"
-        else
-          openssl rand -hex 32 > "$token_file"
-        fi
-      fi
-      chmod 0600 "$token_file"
-    '';
-  };
-  headersHelper = pkgs.writeShellApplication {
-    name = "mcp-gateway-headers";
-    runtimeInputs = [pkgs.coreutils];
-    text = ''
-      token="$(cat ${lib.escapeShellArg authTokenFile})"
-      printf '{"Authorization":"Bearer %s"}\n' "$token"
-    '';
-  };
+  disabledTools = lib.flatten (
+    lib.mapAttrsToList
+    (name: server: map (tool: "${name}_${tool}") server.disabledTools)
+    cfg.servers
+  );
+
+  gatewayScript = pkgs.writeText "mcp-gateway.py" ''
+    import json
+    from fastmcp import FastMCP
+
+    with open("${serverConfiguration}") as f:
+        config = json.load(f)
+
+    proxy = FastMCP.as_proxy(config)
+    disabled = ${builtins.toJSON disabledTools}
+    if disabled:
+        proxy.disable(names=set(disabled))
+
+    proxy.run(show_banner=False)
+  '';
 in {
   options.services.mcpGateway = {
-    port = lib.mkOption {
-      type = lib.types.port;
-      default = 8811;
-      description = "Loopback port of the shared MCP endpoint.";
-    };
-
     servers = lib.mkOption {
       type = lib.types.attrsOf (lib.types.submodule {
         options = {
@@ -91,52 +80,29 @@ in {
             default = null;
             description = "Optional working directory for the server process.";
           };
-          tools = lib.mkOption {
-            type = lib.types.nullOr (lib.types.listOf lib.types.nonEmptyStr);
-            default = null;
-            description = "Optional tool allowlist; prompts and resources remain visible.";
+          disabledTools = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [];
+            description = "Tool names (unprefixed) to hide from this server.";
           };
         };
       });
       default = {};
       description = "Stdio MCP servers mounted under their attribute names.";
     };
-  };
 
-  config = lib.mkIf (cfg.servers != {}) {
-    home.packages = [headersHelper];
-
-    programs.opencode.settings.mcp.m = lib.mkIf config.programs.opencode.enable {
-      type = "remote";
-      url = "http://127.0.0.1:${toString cfg.port}/mcp";
-      enabled = true;
-      oauth = false;
-      headers.Authorization = "Bearer {file:${authTokenFile}}";
-    };
-
-    programs.claude-code.mcpServers.m = lib.mkIf config.programs.claude-code.enable {
-      type = "http";
-      url = "http://127.0.0.1:${toString cfg.port}/mcp";
-      headersHelper = lib.getExe headersHelper;
-    };
-
-    systemd.user.services.mcp-gateway = {
-      Unit.Description = "FastMCP Gateway";
-      Service = {
-        Environment = [
-          "HOME=${config.home.homeDirectory}"
-          "XDG_CONFIG_HOME=${config.xdg.configHome}"
-          "XDG_CACHE_HOME=${config.xdg.cacheHome}"
-          "XDG_STATE_HOME=${config.xdg.stateHome}"
-          "PYTHONUNBUFFERED=1"
-        ];
-        ExecStartPre = lib.getExe initializeToken;
-        ExecStart = "${python}/bin/python ${./mcp-gateway.py} --config ${serverConfiguration} --token-file ${authTokenFile} --port ${toString cfg.port}";
-        Restart = "on-failure";
-        RestartSec = "5s";
-        UMask = "0077";
-      };
-      Install.WantedBy = ["default.target"];
+    command = lib.mkOption {
+      type = absolutePath;
+      readOnly = true;
+      description = ''
+        Stdio MCP server exposing every entry of `servers`. Harnesses launch
+        it directly. It fails to start while `servers` is empty, so consumers
+        should only register it when `servers` is not empty.
+      '';
     };
   };
+
+  config.services.mcpGateway.command = toString (pkgs.writeShellScript "mcp-gateway" ''
+    exec ${python}/bin/python3 ${gatewayScript}
+  '');
 }

@@ -62,14 +62,6 @@ in {
         BLENDER_PORT = toString assetPort;
         DISABLE_TELEMETRY = "true";
       };
-      tools = [
-        "search_assets"
-        "import_asset"
-        "generate_3d"
-        "look"
-        "get_addon_status"
-        "get_scene_info"
-      ];
     };
   };
 }
