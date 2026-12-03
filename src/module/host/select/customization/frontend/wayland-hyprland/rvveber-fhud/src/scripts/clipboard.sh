@@ -56,7 +56,12 @@ own_selection() {
   phase=decode
   query | cliphist decode >"$decoded"
   mime=$(file --brief --mime-type "$decoded")
-  [[ "$mime" != application/x-empty ]] || mime=text/plain
+  # Offer text under the generic type: file(1) sniffs types like
+  # text/x-shellscript or application/json, which receivers do not accept
+  # as pasteable text.
+  if [[ "$mime" == application/x-empty || "$(file --brief --mime-encoding "$decoded")" != binary ]]; then
+    mime=text/plain
+  fi
   log info "result=progress command=paste id=$id phase=decoded bytes=$(wc -c <"$decoded") mime=$mime"
   install -m 0600 "$decoded" "$selection"
   printf '%s\n' "$mime" >"$mime_file"
