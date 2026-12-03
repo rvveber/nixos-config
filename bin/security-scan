@@ -1,9 +1,0 @@
-#!/usr/bin/env sh
-set -eu
-
-DIR_BIN=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
-DIR_ROOT=$(cd "$DIR_BIN/.." && pwd -P)
-
-exec nix shell --inputs-from "path:${DIR_ROOT}/src" \
-  nixpkgs#python3 nixpkgs#vulnix \
-  --command python3 "${DIR_BIN}/lib/security_scan.py" "$@"

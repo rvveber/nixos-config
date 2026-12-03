@@ -49,10 +49,6 @@ stylua --check \
   "$DIR_ROOT/src/module/user/select/customization/application/neovim/rvveber-nvim/src/config/init.lua" \
   "$DIR_ROOT/src/module/user/select/customization/application/neovim/rvveber-nvim/src/config/lua"
 
-shellcheck "$DIR_ROOT/bin/security-scan"
-ruff check --quiet "$DIR_BIN/lib/security_scan.py" "$DIR_ROOT/src/module/host/add/application/periodic-security-scan"
-check_quietly ruff format --check "$DIR_BIN/lib/security_scan.py" "$DIR_ROOT/src/module/host/add/application/periodic-security-scan"
-
 if [ "$CHECK_FLAKE" -eq 1 ]; then
   printf 'Checking flake outputs...\n'
   nix flake check "path:${DIR_ROOT}/src" --no-write-lock-file

@@ -139,19 +139,6 @@ key of your current machine. You can add other machines later.
    editor.
 4. Commit and push.
 
-## Security scans
-
-The `periodic-security-scan` module scans the running system's closure daily with
-Syft → Grype and sends desktop notifications for findings or scan failures.
-Findings are candidates for review; reports live in
-`/var/lib/periodic-security-scan/latest/`.
-
-For a manual Nix-aware scan with vulnix:
-
-```shell
-SECURITY_SCAN_TARGET=system bin/security-scan
-```
-
 ## Development
 The project exposes its tools through the standard flake development shell.
 With direnv installed, entering the repository loads it automatically through

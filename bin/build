@@ -13,10 +13,6 @@ RED='\033[0;31m'
 GREEN='\033[0;32m'
 RESET='\033[0m'
 
-SECURITY_SCAN_MODE="${SECURITY_SCAN_MODE:-post-switch}"
-POST_SWITCH_SCAN_TARGET="${POST_SWITCH_SCAN_TARGET:-system}"
-POST_SWITCH_SCAN_ALLOW_FAILURE="${POST_SWITCH_SCAN_ALLOW_FAILURE:-1}"
-
 # Temporarily force Lix-backed nix for this script to avoid parser/compat issues
 # when the host still defaults to classic nix.
 if command -v lix >/dev/null 2>&1; then
@@ -84,62 +80,4 @@ if ! "${DIR_BIN}/validate" --no-flake-check; then
   exit 1
 fi
 
-RUN_PRE_SCAN=0
-RUN_POST_SCAN=0
-
-case "${SECURITY_SCAN_MODE}" in
-  pre-switch)
-    RUN_PRE_SCAN=1
-    ;;
-  post-switch)
-    RUN_POST_SCAN=1
-    ;;
-  both)
-    RUN_PRE_SCAN=1
-    RUN_POST_SCAN=1
-    ;;
-  off)
-    ;;
-  *)
-    printf "${RED}${ARROW} ERROR: Unsupported SECURITY_SCAN_MODE='%s'. Use pre-switch|post-switch|both|off.${RESET}\n" "${SECURITY_SCAN_MODE}"
-    exit 1
-    ;;
-esac
-
-if [ "${SKIP_SECURITY_SCAN:-0}" = "1" ]; then
-  RUN_PRE_SCAN=0
-  RUN_POST_SCAN=0
-  printf "${CYAN}${ARROW} INFO: Skipping security scan (SKIP_SECURITY_SCAN=1).${RESET}\n"
-fi
-
-if [ "${RUN_PRE_SCAN}" = "1" ]; then
-  printf "${CYAN}${ARROW} INFO: Running bin/security-scan before rebuild (SECURITY_SCAN_MODE=%s).${RESET}\n" "${SECURITY_SCAN_MODE}"
-  ${DIR_BIN}/security-scan
-fi
-
 "${SUDO_BIN}" env "PATH=${LIX_BIN_DIR}:${PATH}" nixos-rebuild switch --flake "path:${DIR_ROOT}/src" --verbose --option allow-import-from-derivation false
-
-if [ "${RUN_POST_SCAN}" = "1" ]; then
-  RUN_SCAN_NOW=0
-
-  if [ -t 0 ]; then
-    printf "${CYAN}${ARROW} Build finished. Want to scan for security issues now? [y/N] ${RESET}"
-    read -r scan_reply
-    case "${scan_reply}" in
-      y|Y|yes|YES)
-        RUN_SCAN_NOW=1
-        ;;
-      *)
-        ;;
-    esac
-  else
-    printf "${CYAN}${ARROW} INFO: Skipping prompt for post-build security scan (non-interactive shell).${RESET}\n"
-  fi
-
-  if [ "${RUN_SCAN_NOW}" = "1" ]; then
-    printf "${CYAN}${ARROW} INFO: Running bin/security-scan after rebuild (target=%s, allow-failure=%s).${RESET}\n" "${POST_SWITCH_SCAN_TARGET}" "${POST_SWITCH_SCAN_ALLOW_FAILURE}"
-    SECURITY_SCAN_TARGET="${POST_SWITCH_SCAN_TARGET}" SECURITY_SCAN_ALLOW_FAILURE="${POST_SWITCH_SCAN_ALLOW_FAILURE}" ${DIR_BIN}/security-scan
-  else
-    printf "${CYAN}${ARROW} INFO: Skipping post-build security scan.${RESET}\n"
-  fi
-fi

@@ -14,5 +14,3 @@ __pycache__/
 # local tooling
 .roo/
 .tmp/
-.security-scan/*
-!.security-scan/suppressions.tsv
