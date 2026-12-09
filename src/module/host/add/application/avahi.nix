@@ -5,9 +5,9 @@
     nssmdns4 = true;
     nssmdns6 = true;
     openFirewall = true;
-    publish = {
-      enable = false;
-      userServices = false;
+    settings.publish = {
+      disable-publishing = true;
+      disable-user-service-publishing = true;
     };
   };
 }
