@@ -10,7 +10,10 @@
 in {
   imports = [./mcp-gateway.nix];
 
-  home.packages = [pkgs.antigravity-cli];
+  home.packages = [
+    pkgs.antigravity-cli
+    pkgs.antigravity-acp
+  ];
 
   home.file.".gemini/config/mcp_config.json" = lib.mkIf (gateway.servers != {}) {
     # Antigravity creates an empty file on first start.
