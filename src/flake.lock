@@ -180,6 +180,21 @@
         "type": "github"
       }
     },
+    "instant-development": {
+      "locked": {
+        "lastModified": 1796788109,
+        "narHash": "sha256-FUd3tuh/lYZsF1ZhTyDCaZtfAg36EJj0OLJIeRxj2Kw=",
+        "owner": "rvveber",
+        "repo": "instant-development",
+        "rev": "1b2a60eaeff91483e5380a3ed0e7d575dec528b7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rvveber",
+        "repo": "instant-development",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796087880,
@@ -225,6 +240,7 @@
       "inputs": {
         "disko": "disko",
         "home-manager": "home-manager",
+        "instant-development": "instant-development",
         "nixpkgs": "nixpkgs",
         "sops-nix": "sops-nix",
         "stylix": "stylix"

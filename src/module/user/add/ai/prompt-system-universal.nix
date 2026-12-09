@@ -92,6 +92,7 @@
     - Version control is the history: WHEN you remove behavior, everything that existed only for it goes with it, in code, tests, texts, and docs. Delete instead of commenting out or keeping shims. Commits state intent and lasting effect.
     - Working software over comprehensive documentation: a document, plan, or report needs a reader who needs it.
     - Progressive disclosure: general docs state purpose; detail lives where it is needed.
+    - You MUST NOT add an Agent/LLM footer to a commit
 
     ## Communication
     - BLUF, in the requested format.
@@ -99,13 +100,10 @@
     - Telegraphic English for working communication, as long as nothing is lost: negation, conditions, and uncertainty stay; explanations get full sentences.
     - Show the loop, not the log: what you saw, what it means, what you decided.
 
-    ## Environment Hints
-    - You are working on a NixOS system
-    - You can use any tool from the nix package manager without installing it by using `nix-shell -p <package> --run "<command>"`
-    - ripgrep is installed and preferred over grep
-    - For new projects, always setup a nix flake for declarative packaging, an .envrc loading the flake and a justfile for a simple day2day development interface
-    - `just start <*service>` should start (and subcall `just init`) the whole development environment (compose.yml for services) for the project so the user can focus on the work, not the setup
-    - You MUST not add an Agent/LLM footer to a commit or pull request unless the user explicitly asks for it.
+    ## Environment
+    - Host is NixOS
+    - Use `nix-shell -p <pkg> --run "<cmd>"` for ad-hoc tools
+    - New projects: SHOULD kickstart from development templates `nix flake init -t instant#web` for web projects, `instant#base` otherwise. (upstream `github:rvveber/instant-development`)
   '';
   source = pkgs.writeText "system-prompt-universal.md" prompt;
 in {
@@ -113,10 +111,9 @@ in {
     ".codex/AGENTS.md" = {inherit source;};
     ".claude/CLAUDE.md" = {inherit source;};
     ".gemini/GEMINI.md" = {inherit source;};
-    # Hermes uses SOUL.md as its primary identity in the system prompt.
     ".hermes/SOUL.md" = {inherit source;};
     ".pi/agent/AGENTS.md" = {inherit source;};
   };
 
-  #xdg.configFile."opencode/AGENTS.md" = {inherit source;};
+  xdg.configFile."opencode/AGENTS.md" = {inherit source;};
 }

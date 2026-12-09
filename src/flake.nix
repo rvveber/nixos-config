@@ -25,6 +25,7 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    instant-development.url = "github:rvveber/instant-development";
   };
 
   # The outputs attribute is a *function*
