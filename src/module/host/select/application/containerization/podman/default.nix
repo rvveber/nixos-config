@@ -25,9 +25,6 @@
     #dive # look into docker image layers
     #podman-tui # status of containers in the terminal
     podman-compose
-    # According to RedHat in the future we should switch to `podman play kube` instead of `docker compose up`
-    # https://www.redhat.com/sysadmin/podman-compose-docker-compose
-    # https://www.redhat.com/sysadmin/compose-kubernetes-podman
   ];
 
   environment.sessionVariables = {
@@ -43,4 +40,11 @@
   '';
 
   virtualisation.containers.containersConf.settings.engine.credential_helpers = ["pass"];
+
+  # Delegate cgroup v2 controllers (specifically `cpuset`, which systemd omits
+  # from user slices by default) to rootless user sessions. Required for nested
+  # container runtimes and Kubernetes-in-container tools (e.g., k3d/k3s, kind)
+  # running under rootless Podman, where kubelet/containerd fail to start
+  # without `cpuset`, and for enforcing CPU affinity/limits within the user slice.
+  systemd.services."user@".serviceConfig.Delegate = "cpu cpuset io memory pids";
 }
